@@ -4,6 +4,7 @@ import {compile,releaseSize} from './lab/publish.js';
 import {startMill} from './mill/server.js';
 import {audit,summarize,verifyReport} from './lab/audit.js';
 import {standardPlan} from './lab/workloads.js';
+import {measureContinuous,summarizeContinuous} from './lab/continuous.js';
 
 const {positionals,values} = parseArgs({allowPositionals:true,options:{
   mode:{type:'string'},output:{type:'string'},config:{type:'string'},folder:{type:'string'},
@@ -34,6 +35,11 @@ async function main() {
     const report = JSON.parse(await readFile(values.report,'utf8'));
     verifyReport(report);
     console.log(summarize(report));
+    if (!report.passed) process.exitCode = 2;
+  } else if (name === 'continuous') {
+    const {report,directory} = await measureContinuous({output:values.output ?? 'results/continuous'});
+    console.log(summarizeContinuous(report));
+    console.log(directory);
     if (!report.passed) process.exitCode = 2;
   } else throw new Error('不支持命令 ' + name);
 }

@@ -53,8 +53,9 @@ export function paint(canvas,shape,pixels,marks=[]) {
   }
 }
 
-export async function tileBytes(roll,shape) {
-  const response = await fetch('/tiles/' + encodeURIComponent(roll) + '/' + encodeURIComponent(shape.id));
+export async function tileBytes(roll,shape,signal) {
+  const response = await fetch('/tiles/' + encodeURIComponent(roll) + '/' + encodeURIComponent(shape.id),
+    signal ? {signal} : undefined);
   if (!response.ok) throw new Error('无法读取图块');
   const pixels = new Uint8Array(await response.arrayBuffer());
   if (pixels.length !== shape.width * shape.height) throw new Error('图块尺寸不一致');

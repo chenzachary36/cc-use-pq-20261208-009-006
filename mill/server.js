@@ -2,7 +2,6 @@ import {createServer} from 'node:http';
 import {readFile} from 'node:fs/promises';
 import path from 'node:path';
 import {gzipSync} from 'node:zlib';
-import {setTimeout as pause} from 'node:timers/promises';
 import {screen} from './screen.js';
 import {openRecords,RecordProblem,receipt} from './submissions.js';
 import {makeRoll,overview,renderTile} from './pattern.js';
@@ -57,10 +56,46 @@ function readDelay(value) {
   return value;
 }
 
+// 等待图块延时；客户端在等待期间放弃（关闭连接）时立即收敛，
+// 不再继续渲染或向已销毁的响应写入。
+function waitTileDelay(response,ms) {
+  return new Promise(resolve => {
+    if (ms <= 0) {
+      resolve({aborted:false});
+      return;
+    }
+    let timer;
+    const onClose = () => {
+      if (!response.writableEnded) {
+        clearTimeout(timer);
+        resolve({aborted:true});
+      }
+    };
+    response.once('close',onClose);
+    timer = setTimeout(() => {
+      response.removeListener('close',onClose);
+      resolve({aborted:false});
+    },ms);
+  });
+}
+
 export async function startMill(folder,options={}) {
   const [manifest,roll] = await Promise.all([readRelease(folder),makeRoll(options)]);
   const records = await openRecords(options.dataDirectory,roll);
   const delay = readDelay(options.tileDelay ?? 0);
+  const tileDelays = {};
+  if (options.tileDelays !== undefined) {
+    const input = options.tileDelays;
+    if (!input || typeof input !== 'object' || Array.isArray(input)) throw new Error('图块延时工况无效');
+    for (const [id,value] of Object.entries(input)) {
+      if (!roll.tiles.some(tile => tile.id === id) ||
+          !Number.isInteger(value) || value < 0 || value > 3000) {
+        throw new Error('图块延时工况无效：' + id);
+      }
+      tileDelays[id] = value;
+    }
+  }
+  const tileStats = {active:0,maxActive:0,aborted:0};
   const assets = new Map();
   const pixels = new Map();
   for (const [name,asset] of Object.entries(manifest.assets)) {
@@ -70,7 +105,7 @@ export async function startMill(folder,options={}) {
   }
   const requests = [];
   const sockets = new Set();
-  async function handle(request,response,uri) {
+  async function handle(request,response,uri,row) {
     const route = uri.pathname;
     if (request.method === 'GET') {
       if (route === '/' || route === '/review') {
@@ -87,10 +122,27 @@ export async function startMill(folder,options={}) {
         if (version !== roll.id || extra !== undefined || !roll.tiles.some(tile => tile.id === id)) {
           throw new RecordProblem(404,'找不到该版练习图块');
         }
-        if (delay) await pause(delay);
-        if (!pixels.has(id)) pixels.set(id,Buffer.from(renderTile(roll,id)));
-        send(response,200,pixels.get(id),'application/octet-stream',{'Cache-Control':'private, max-age=300'});
-        return;
+        row.tile = id;
+        tileStats.active += 1;
+        tileStats.maxActive = Math.max(tileStats.maxActive,tileStats.active);
+        try {
+          const delayMs = tileDelays[id] ?? delay;
+          if (delayMs) {
+            const waited = await waitTileDelay(response,delayMs);
+            if (waited.aborted) {
+              tileStats.aborted += 1;
+              row.aborted = true;
+              return;
+            }
+          }
+          if (!pixels.has(id)) pixels.set(id,Buffer.from(renderTile(roll,id)));
+          const body = pixels.get(id);
+          row.bodyBytes = body.length;
+          send(response,200,body,'application/octet-stream',{'Cache-Control':'private, max-age=300'});
+          return;
+        } finally {
+          tileStats.active -= 1;
+        }
       }
       if (route === '/api/reviews') {
         json(response,200,records.list(uri.searchParams.get('state')));
@@ -139,7 +191,8 @@ export async function startMill(folder,options={}) {
     throw new RecordProblem(404,'入口不存在');
   }
   const server = createServer(async (request,response) => {
-    const row = {path:null,method:request.method,started:performance.now(),elapsed:null,status:null,bytes:null};
+    const row = {path:null,method:request.method,started:performance.now(),elapsed:null,status:null,
+      bytes:null,bodyBytes:null,tile:null,aborted:false};
     requests.push(row);
     response.once('finish',() => {
       row.elapsed = performance.now() - row.started;
@@ -155,7 +208,7 @@ export async function startMill(folder,options={}) {
     try {
       const uri = new URL(request.url,'http://127.0.0.1');
       row.path = uri.pathname;
-      await handle(request,response,uri);
+      await handle(request,response,uri,row);
     } catch (error) {
       if (response.headersSent) response.destroy(error);
       else if (error instanceof RecordProblem) json(response,error.status,{error:error.message});
@@ -172,7 +225,7 @@ export async function startMill(folder,options={}) {
     server.listen(options.port ?? 0,'127.0.0.1',resolve);
   });
   return {
-    url:'http://127.0.0.1:' + server.address().port,manifest,roll,records,requests,
+    url:'http://127.0.0.1:' + server.address().port,manifest,roll,records,requests,tileStats,
     async close() {
       const closing = new Promise(resolve => server.close(resolve));
       for (const socket of sockets) socket.destroy();

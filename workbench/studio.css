@@ -13,6 +13,10 @@ button[aria-pressed=true],#submit {background:#175472;color:white}
 button:disabled {opacity:.52;cursor:default}
 .controls {align-items:center}
 .picture {background:#e0e9ee;padding:1rem;min-height:10rem}
+#tile-error {display:flex;align-items:center;gap:.6rem;flex-wrap:wrap;background:#fdecea;border-bottom:1px solid #e6b4ae;padding:.6rem 1rem}
+#tile-error[hidden] {display:none}
+#tile-error p {margin:0;color:#8a2b20}
+#analysis-result[data-ready=error] {color:#8a2b20}
 canvas {display:block;max-width:100%;height:auto;image-rendering:pixelated;background:white}
 canvas[hidden] {display:none}
 #workspace-tools {background:white;padding:1rem}

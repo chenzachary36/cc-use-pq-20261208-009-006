@@ -10,15 +10,22 @@ export function mountReview(container,roll) {
   const detail = element('section','',{id:'review-detail'});
   let generation = 0;
   let previews = 0;
+  const controller = new AbortController();
+  let disposed = false;
   container.replaceChildren(element('h2','教师复核'),filter,refresh,status,list,detail);
+
+  function aborted(error) {
+    return disposed || controller.signal.aborted || error?.name === 'AbortError';
+  }
 
   async function load() {
     const current = ++generation;
     detail.replaceChildren();
     status.textContent = '正在读取记录';
     try {
-      const result = await api('/api/reviews?state=' + encodeURIComponent(filter.value));
-      if (current !== generation) return;
+      const result = await api('/api/reviews?state=' + encodeURIComponent(filter.value),
+        {signal:controller.signal});
+      if (current !== generation || disposed) return;
       list.replaceChildren();
       for (const item of result) {
         const trigger = control('查看 ' + item.student);
@@ -30,6 +37,7 @@ export function mountReview(container,roll) {
       status.textContent = result.length + ' 条记录';
       list.dataset.total = String(result.length);
     } catch (error) {
+      if (aborted(error)) return;
       if (current === generation) status.textContent = error.message;
     }
   }
@@ -37,8 +45,8 @@ export function mountReview(container,roll) {
   async function show(id) {
     const current = ++generation;
     try {
-      const item = await api('/api/reviews/' + encodeURIComponent(id));
-      if (current !== generation) return;
+      const item = await api('/api/reviews/' + encodeURIComponent(id),{signal:controller.signal});
+      if (current !== generation || disposed) return;
       detail.replaceChildren();
       detail.dataset.record = item.id;
       const figures = element('ul','',{id:'review-marks'});
@@ -50,12 +58,13 @@ export function mountReview(container,roll) {
           const preview = ++previews;
           try {
             const shape = roll.tiles.find(tile => tile.id === mark.tile);
-            const pixels = await tileBytes(item.roll,shape);
-            if (current !== generation || preview !== previews) return;
+            const pixels = await tileBytes(item.roll,shape,controller.signal);
+            if (current !== generation || preview !== previews || disposed) return;
             paint(canvas,shape,pixels,item.marks.filter(value => value.tile === mark.tile));
             canvas.hidden = false;
             canvas.dataset.tile = shape.id;
           } catch (error) {
+            if (aborted(error)) return;
             if (current === generation && preview === previews) status.textContent = error.message;
           }
         });
@@ -77,8 +86,9 @@ export function mountReview(container,roll) {
             try {
               await post('/api/reviews/' + encodeURIComponent(id),
                 {revision:item.revision,decision:value,note:note.value});
-              if (current === generation) await load();
+              if (current === generation && !disposed) await load();
             } catch (error) {
+              if (aborted(error)) return;
               if (current === generation) {
                 status.textContent = error.message;
                 decision.disabled = false;
@@ -91,6 +101,7 @@ export function mountReview(container,roll) {
         detail.append(element('p',statusNames[item.state] + ' ' + (item.decision?.note ?? '')));
       }
     } catch (error) {
+      if (aborted(error)) return;
       if (current === generation) status.textContent = error.message;
     }
   }
@@ -101,4 +112,12 @@ export function mountReview(container,roll) {
   refresh.addEventListener('click',load);
   filter.addEventListener('change',load);
   void load();
+
+  return {
+    dispose() {
+      disposed = true;
+      generation += 1;
+      controller.abort();
+    },
+  };
 }

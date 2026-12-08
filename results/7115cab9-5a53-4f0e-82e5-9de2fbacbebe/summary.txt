@@ -1,0 +1,89 @@
+布面质检实训台发布验收
+预算通过
+
+inline 1d1fb1659a787121638250440a47b4d922a79d99ebd963d4647f39d4c62dcdfb
+  PASS initialGzip 4881.00 / 12000
+  PASS allScriptGzip 5598.00 / 24000
+manual-mobile Chromium 141.0.7390.37
+  PASS homeMs 752.10 / 5000
+  PASS homeBytes 118713.00 / 205000
+  PASS inspectMs 629.10 / 5000
+  PASS submitMs 167.40 / 4000
+  PASS blocking 0.00 / 600
+  PASS workerBytes 0.00 / 9000
+assisted-review Chromium 141.0.7390.37
+  PASS homeMs 165.60 / 5000
+  PASS homeBytes 119065.00 / 205000
+  PASS inspectMs 202.60 / 5000
+  PASS analysisMs 99.90 / 3000
+  PASS submitMs 116.70 / 4000
+  PASS teacherMs 447.80 / 7000
+  PASS blocking 0.00 / 600
+  PASS workerBytes 717.00 / 9000
+clean-check Chromium 141.0.7390.37
+  PASS homeMs 263.80 / 5000
+  PASS homeBytes 131001.00 / 205000
+  PASS inspectMs 288.00 / 5000
+  PASS analysisMs 97.30 / 3000
+  PASS blocking 0.00 / 600
+  PASS workerBytes 717.00 / 9000
+
+modular 97dbc562fdb8d6e5c2e1607efb3cbd046a94f41e39b917560b1c7b2b1f445df6
+  PASS initialGzip 2787.00 / 12000
+  PASS allScriptGzip 6423.00 / 24000
+manual-mobile Chromium 141.0.7390.37
+  PASS homeMs 731.50 / 5000
+  PASS homeBytes 116619.00 / 205000
+  PASS inspectMs 627.60 / 5000
+  PASS submitMs 165.60 / 4000
+  PASS blocking 0.00 / 600
+  PASS workerBytes 0.00 / 9000
+assisted-review Chromium 141.0.7390.37
+  PASS homeMs 171.60 / 5000
+  PASS homeBytes 116971.00 / 205000
+  PASS inspectMs 205.70 / 5000
+  PASS analysisMs 131.90 / 3000
+  PASS submitMs 117.20 / 4000
+  PASS teacherMs 449.60 / 7000
+  PASS blocking 0.00 / 600
+  PASS workerBytes 717.00 / 9000
+clean-check Chromium 141.0.7390.37
+  PASS homeMs 241.90 / 5000
+  PASS homeBytes 128907.00 / 205000
+  PASS inspectMs 291.30 / 5000
+  PASS analysisMs 129.00 / 3000
+  PASS blocking 0.00 / 600
+  PASS workerBytes 717.00 / 9000
+
+首屏 gzip 候选减基线 -2094 字节
+manual-mobile
+  homeMs -20.60
+  homeBytes -2094.00
+  inspectMs -1.50
+  inspectBytes 0.00
+  submitMs -1.80
+  submitBytes 0.00
+  blocking 0.00
+  workerBytes 0.00
+assisted-review
+  homeMs 6.00
+  homeBytes -2094.00
+  inspectMs 3.10
+  inspectBytes 0.00
+  analysisMs 32.00
+  analysisBytes 1629.00
+  submitMs 0.50
+  submitBytes 0.00
+  teacherMs 1.80
+  teacherBytes 1890.00
+  blocking 0.00
+  workerBytes 0.00
+clean-check
+  homeMs -21.90
+  homeBytes -2094.00
+  inspectMs 3.30
+  inspectBytes 0.00
+  analysisMs 31.70
+  analysisBytes 1629.00
+  blocking 0.00
+  workerBytes 0.00

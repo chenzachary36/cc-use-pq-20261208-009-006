@@ -6,6 +6,7 @@ import {renderTile} from '../mill/pattern.js';
 import {observe,browserEntries,parseTimeline} from './trace.js';
 
 const executable = '/ms-playwright/chromium-1194/chrome-linux/chrome';
+export const chromiumExecutable = executable;
 
 export async function launch() {
   await access(executable);

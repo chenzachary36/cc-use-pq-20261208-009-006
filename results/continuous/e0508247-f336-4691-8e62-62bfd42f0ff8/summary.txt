@@ -1,0 +1,43 @@
+布面连续阅片与分析执行测量
+全部核对通过
+Chromium 141.0.7390.37 @ /ms-playwright/chromium-1194/chrome-linux/chrome
+构建 modular 9ecfb90380ab4b12e87054ae5b713d96881fdbcb272fc360abb513ac2a791f58
+  PASS single-result-matches-reference
+  PASS single-histogram-16-bins
+  PASS single-panel-belongs-to-tile
+  PASS single-higher-threshold-fewer-flagged
+  PASS single-worker-script-transferred-once
+  PASS single-analysis-script-transferred-once
+  PASS single-http-all-success
+  PASS single-no-page-errors
+  PASS continuous-slow-tile-aborted
+  PASS continuous-started-analysis-canceled
+  PASS continuous-final-stat-correct
+  PASS continuous-final-panel-identity
+  PASS continuous-marks-belong-to-final-tile
+  PASS continuous-submission-saved
+  PASS continuous-last-selection-latency-measured
+  PASS continuous-last-selection-latency-bounded
+  PASS continuous-client-inflight-bounded
+  PASS continuous-server-inflight-bounded
+  PASS continuous-worker-script-once
+  PASS continuous-analysis-script-once
+  PASS continuous-last-result-is-final-tile
+  PASS continuous-http-only-success-or-abort
+  PASS continuous-no-page-errors
+
+工况一 快速单次分析 swatch-02
+  45 阈值统计 469 / 参考 469；100 阈值 0
+  点击到可用结果 110.4 ms；Worker 请求 1 次（1710 字节），分析脚本请求 1 次
+
+工况二 连续多次切换
+  最后选择 swatch-08 到可用结果 378.6 ms；最终统计 511 / 参考 511
+  放弃的图块读取：
+    - swatch-02 客户端耗时 283.3 ms，服务端 aborted / 289.73575000000005 ms，声明 null B，客户端实收 0 B
+    - swatch-05 客户端耗时 73.7 ms，服务端 200 / 0.8553329999999733 ms，声明 119808 B，客户端实收 300 B
+    - swatch-06 客户端耗时 75.3 ms，服务端 200 / 0.9456249999998363 ms，声明 129024 B，客户端实收 300 B
+    - swatch-07 客户端耗时 73.9 ms，服务端 200 / 0.798334000000068 ms，声明 110592 B，客户端实收 300 B
+  放弃的分析计算：
+    - swatch-03 Worker 实际忙碌 2.4 ms
+  在途峰值 客户端图块 2 / 分析 1；服务端图块 2（中止 1）
+  Worker 脚本请求 1 次，分析脚本请求 1 次；提交标记归属 swatch-08,swatch-08
